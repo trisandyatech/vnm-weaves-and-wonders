@@ -11,6 +11,7 @@ import {
 import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
+import { siteUrl, siteName, gaId, withBase } from "../lib/site";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 
 function NotFoundComponent() {
@@ -94,7 +95,14 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
-      { name: "twitter:site", content: "@Lovable" },
+      { property: "og:site_name", content: siteName },
+      { property: "og:url", content: `${siteUrl}/` },
+      { property: "og:image", content: `${siteUrl}/images/vnm-hero.jpg` },
+      { property: "og:image:alt", content: "Handloom Mangalgiri and Kalamkari sarees by VNM Sarees" },
+      { property: "og:locale", content: "en_IN" },
+      { name: "twitter:image", content: `${siteUrl}/images/vnm-hero.jpg` },
+      { name: "robots", content: "index, follow, max-image-preview:large" },
+      { name: "theme-color", content: "#ffffff" },
     ],
     links: [
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
@@ -107,7 +115,37 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         rel: "stylesheet",
         href: appCss,
       },
-      { rel: "icon", href: "/favicon.ico", type: "image/x-icon" },
+      { rel: "icon", href: withBase("favicon.ico"), type: "image/x-icon" },
+      { rel: "canonical", href: `${siteUrl}/` },
+    ],
+    scripts: [
+      {
+        type: "application/ld+json",
+        children: JSON.stringify({
+          "@context": "https://schema.org",
+          "@type": "Store",
+          name: siteName,
+          url: `${siteUrl}/`,
+          image: `${siteUrl}/images/vnm-hero.jpg`,
+          description:
+            "Authentic Mangalgiri and Kalamkari handloom sarees from local weavers in Machilipatnam, Andhra Pradesh.",
+          address: {
+            "@type": "PostalAddress",
+            addressLocality: "Machilipatnam",
+            addressRegion: "Andhra Pradesh",
+            addressCountry: "IN",
+          },
+          sameAs: ["https://www.instagram.com/vnmsarees/"],
+        }),
+      },
+      ...(gaId
+        ? [
+            { src: `https://www.googletagmanager.com/gtag/js?id=${gaId}`, async: true },
+            {
+              children: `window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','${gaId}');`,
+            },
+          ]
+        : []),
     ],
   }),
   shellComponent: RootShell,

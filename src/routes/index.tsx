@@ -19,16 +19,14 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 
 const instagramUrl = "https://www.instagram.com/vnmsarees/";
 
+const base = import.meta.env.BASE_URL;
+
 const images = {
-  hero: "/__l5e/assets-v1/b7801f9e-9e74-48d1-8899-7ca2731a6eca/vnm-hero.jpg",
-  mangalgiri:
-    "/__l5e/assets-v1/8e9e9d59-de6d-4f22-a714-dbfdbc9a24ef/vnm-mangalgiri.jpg",
-  kalamkari:
-    "/__l5e/assets-v1/7407c517-2f22-483e-b8c5-0ac45c349a68/vnm-kalamkari.jpg",
-  weaving:
-    "/__l5e/assets-v1/92b12133-ed56-4bf9-9e00-23e4e001d7ed/vnm-weaving.jpg",
-  rose:
-    "/__l5e/assets-v1/e4356d37-2c99-4319-b60e-47afa3c0588e/vnm-instagram.jpg",
+  hero: `${base}images/vnm-hero.jpg`,
+  mangalgiri: `${base}images/vnm-mangalgiri.jpg`,
+  kalamkari: `${base}images/vnm-kalamkari.jpg`,
+  weaving: `${base}images/vnm-weaving.jpg`,
+  rose: `${base}images/vnm-instagram.jpg`,
 };
 
 const navigation = [
