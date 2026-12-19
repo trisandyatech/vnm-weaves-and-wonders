@@ -3,6 +3,8 @@ import {
   ArrowDownRight,
   ArrowRight,
   ArrowUpRight,
+  ChevronLeft,
+  ChevronRight,
   Flower2,
   HandHeart,
   Instagram,
@@ -23,11 +25,46 @@ const base = import.meta.env.BASE_URL;
 
 const images = {
   hero: `${base}images/vnm-hero.jpg`,
-  mangalgiri: `${base}images/vnm-mangalgiri.jpg`,
-  kalamkari: `${base}images/vnm-kalamkari.jpg`,
   weaving: `${base}images/vnm-weaving.jpg`,
   rose: `${base}images/vnm-instagram.jpg`,
 };
+
+type GalleryItem = { src: string; category: "Mangalgiri" | "Kalamkari"; alt: string };
+
+const galleryItems: GalleryItem[] = Array.from({ length: 42 }, (_, i) => {
+  const category = i < 32 ? "Mangalgiri" : "Kalamkari";
+  return {
+    src: `${base}images/gallery/saree-${String(i + 1).padStart(2, "0")}.jpg`,
+    category,
+    alt: `${category} handloom saree, photo ${i + 1}`,
+  };
+});
+
+const galleryFilters = ["All", "Mangalgiri", "Kalamkari"] as const;
+
+const collectionSlides = (name: "mangalgiri" | "kalamkari", alts: string[]) =>
+  alts.map((alt, i) => ({ src: `${base}images/collections/${name}-${i + 1}.jpg`, alt }));
+
+const mangalgiriSlides = collectionSlides("mangalgiri", [
+  "A woman wearing a deep green Mangalgiri handloom saree with a wide gold zari border",
+  "A woman wearing a magenta Mangalgiri handloom saree with a gold border",
+  "A woman wearing a dark teal Mangalgiri handloom saree with a gold border",
+  "A woman wearing a royal blue Mangalgiri handloom saree with a gold border",
+  "A woman wearing a mustard Mangalgiri handloom saree with a red blouse",
+  "A woman wearing a golden mustard Mangalgiri handloom saree with a zari border",
+  "A woman wearing a royal blue Mangalgiri handloom saree with a printed blouse",
+  "A woman wearing a hot pink Mangalgiri handloom saree with tassels",
+  "A woman wearing a lime green Mangalgiri handloom saree",
+  "A woman wearing a royal blue Mangalgiri handloom saree with a Kalamkari blouse",
+  "A woman wearing a red Mangalgiri handloom saree with tassels",
+]);
+
+const kalamkariSlides = collectionSlides("kalamkari", [
+  "A woman wearing a maroon and cream Kalamkari saree with a peacock motif pallu",
+  "A woman wearing a magenta and cream Kalamkari saree with a printed border",
+  "A woman wearing a cream Kalamkari saree with a blue peacock pallu",
+  "A woman wearing a cream Kalamkari saree with a blue peacock border",
+]);
 
 const navigation = [
   { label: "Home", href: "#home" },
@@ -122,6 +159,168 @@ function BrandLockup() {
   );
 }
 
+function RotatingImage({
+  slides,
+  interval = 3000,
+}: {
+  slides: { src: string; alt: string }[];
+  interval?: number;
+}) {
+  const [index, setIndex] = useState(0);
+  const [paused, setPaused] = useState(false);
+  const [reached, setReached] = useState(0);
+  const touchTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+
+  // Only mount photos up to one step ahead, so the next slide is loaded before it fades in.
+  useEffect(() => setReached((r) => Math.max(r, index)), [index]);
+
+  useEffect(() => {
+    if (paused || slides.length < 2) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const id = setInterval(() => setIndex((i) => (i + 1) % slides.length), interval);
+    return () => clearInterval(id);
+  }, [paused, slides.length, interval]);
+
+  useEffect(() => () => clearTimeout(touchTimer.current), []);
+
+  return (
+    <div
+      className="rotator"
+      onMouseEnter={() => setPaused(true)}
+      onMouseLeave={() => setPaused(false)}
+      onFocus={() => setPaused(true)}
+      onBlur={() => setPaused(false)}
+      onTouchStart={() => {
+        clearTimeout(touchTimer.current);
+        setPaused(true);
+      }}
+      onTouchEnd={() => {
+        clearTimeout(touchTimer.current);
+        touchTimer.current = setTimeout(() => setPaused(false), 5000);
+      }}
+    >
+      {slides.slice(0, reached + 2).map((slide, i) => (
+        <img
+          key={slide.src}
+          src={slide.src}
+          alt={slide.alt}
+          width={864}
+          height={1152}
+          className={i === index ? "is-active" : ""}
+          aria-hidden={i === index ? undefined : true}
+          loading={i === 0 ? "eager" : "lazy"}
+          decoding="async"
+        />
+      ))}
+      <div className="rotator-dots" aria-hidden="true">
+        {slides.map((slide, i) => (
+          <span key={slide.src} className={i === index ? "is-active" : ""} />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function SareeGallery() {
+  const [filter, setFilter] = useState<(typeof galleryFilters)[number]>("All");
+  const [active, setActive] = useState<number | null>(null);
+  const items = galleryItems.filter((item) => filter === "All" || item.category === filter);
+
+  useEffect(() => {
+    if (active === null) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setActive(null);
+      if (event.key === "ArrowRight") setActive((i) => (i === null ? i : (i + 1) % items.length));
+      if (event.key === "ArrowLeft")
+        setActive((i) => (i === null ? i : (i - 1 + items.length) % items.length));
+    };
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [active, items.length]);
+
+  const current = active === null ? null : items[active];
+
+  return (
+    <>
+      <div className="gallery-filters" role="group" aria-label="Filter sarees">
+        {galleryFilters.map((name) => (
+          <button
+            key={name}
+            type="button"
+            className={`gallery-filter${filter === name ? " is-active" : ""}`}
+            aria-pressed={filter === name}
+            onClick={() => {
+              setFilter(name);
+              setActive(null);
+            }}
+          >
+            {name}
+          </button>
+        ))}
+      </div>
+
+      <div className="gallery-grid">
+        {items.map((item, index) => (
+          <button
+            type="button"
+            className="gallery-tile"
+            key={item.src}
+            onClick={() => setActive(index)}
+            aria-label={`View larger: ${item.alt}`}
+          >
+            <img src={item.src} alt={item.alt} width={864} height={1152} loading="lazy" decoding="async" />
+          </button>
+        ))}
+      </div>
+
+      {current && (
+        <div
+          className="lightbox"
+          role="dialog"
+          aria-modal="true"
+          aria-label={current.alt}
+          onClick={() => setActive(null)}
+        >
+          <button type="button" className="lightbox-close" aria-label="Close" onClick={() => setActive(null)}>
+            <X size={22} aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            className="lightbox-nav lightbox-prev"
+            aria-label="Previous photo"
+            onClick={(e) => {
+              e.stopPropagation();
+              setActive((active! - 1 + items.length) % items.length);
+            }}
+          >
+            <ChevronLeft size={26} aria-hidden="true" />
+          </button>
+          <img src={current.src} alt={current.alt} onClick={(e) => e.stopPropagation()} />
+          <button
+            type="button"
+            className="lightbox-nav lightbox-next"
+            aria-label="Next photo"
+            onClick={(e) => {
+              e.stopPropagation();
+              setActive((active! + 1) % items.length);
+            }}
+          >
+            <ChevronRight size={26} aria-hidden="true" />
+          </button>
+          <p className="lightbox-count">
+            {current.category} · {active! + 1} / {items.length}
+          </p>
+        </div>
+      )}
+    </>
+  );
+}
+
 function Index() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
@@ -188,9 +387,9 @@ function Index() {
           <img
             className="hero-image"
             src={images.hero}
-            alt="A woman wearing a deep maroon handloom saree in a sunlit heritage courtyard"
-            width={1344}
-            height={768}
+            alt="A woman wearing a magenta handloom saree with a gold zari border"
+            width={1086}
+            height={1448}
             fetchPriority="high"
           />
           <div className="hero-shade" aria-hidden="true" />
@@ -249,13 +448,7 @@ function Index() {
             <div className="collection-list">
               <Reveal className="collection-feature">
                 <figure className="collection-image-wrap">
-                  <img
-                    src={images.mangalgiri}
-                    alt="A woman in an ivory Mangalgiri saree with a contrasting indigo woven border"
-                    width={896}
-                    height={1152}
-                    loading="lazy"
-                  />
+                  <RotatingImage slides={mangalgiriSlides} />
                   <figcaption className="image-caption"><span>01</span> THE QUIET ART OF WEAVING</figcaption>
                 </figure>
                 <div className="collection-copy">
@@ -276,13 +469,7 @@ function Index() {
 
               <Reveal className="collection-feature is-reversed">
                 <figure className="collection-image-wrap">
-                  <img
-                    src={images.kalamkari}
-                    alt="A woman wearing a richly patterned indigo and rust Kalamkari saree"
-                    width={896}
-                    height={1152}
-                    loading="lazy"
-                  />
+                  <RotatingImage slides={kalamkariSlides} />
                   <figcaption className="image-caption"><span>02</span> STORIES IN EVERY MOTIF</figcaption>
                 </figure>
                 <div className="collection-copy">
@@ -374,7 +561,7 @@ function Index() {
           <span className="banner-signature" aria-hidden="true">VNM Sarees</span>
         </section>
 
-        <section className="instagram-section section-space" aria-labelledby="instagram-title">
+        <section className="instagram-section section-space" id="gallery" aria-labelledby="instagram-title">
           <div className="page-container">
             <Reveal className="instagram-heading">
               <div>
@@ -389,27 +576,7 @@ function Index() {
               </a>
             </Reveal>
 
-            <div className="instagram-grid">
-              {[
-                { src: images.mangalgiri, alt: "Ivory Mangalgiri handloom saree with an indigo border", shape: "portrait" },
-                { src: images.kalamkari, alt: "Intricate indigo and rust Kalamkari saree", shape: "portrait" },
-                { src: images.rose, alt: "Rose-toned handloom saree in soft morning light", shape: "portrait" },
-                { src: images.hero, alt: "Maroon handloom saree in a heritage courtyard", shape: "landscape" },
-              ].map((item, index) => (
-                <Reveal className={`instagram-tile tile-${index + 1}`} key={item.alt}>
-                  <a href={instagramUrl} target="_blank" rel="noreferrer" aria-label={`See ${item.alt} on Instagram`}>
-                    <img
-                      src={item.src}
-                      alt={item.alt}
-                      width={item.shape === "portrait" ? 896 : 1344}
-                      height={item.shape === "portrait" ? 1152 : 768}
-                      loading="lazy"
-                    />
-                    <span className="tile-overlay"><Instagram size={22} aria-hidden="true" /></span>
-                  </a>
-                </Reveal>
-              ))}
-            </div>
+            <SareeGallery />
 
             <div className="instagram-bottom">
               <span>THE LATEST FROM OUR LITTLE CORNER OF THE WORLD</span>
